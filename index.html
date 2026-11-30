@@ -195,7 +195,23 @@ function signValues(p){let a=rand('A'),b=rand('B'),c=rand('C'),d=rand('D'),sa=1,
 function polyFrom(v){return{a:v.a*v.c,b:v.a*v.d*v.sd+v.b*v.c*v.sa,c:v.b*v.d*v.sa*v.sd}}
 function binomialPrompt(v){return fmtBin(v.a,v.b,v.sa,v.c,v.d,v.sd)}
 function crossWork(v){return[fmtTerm(v.a*v.c,'x²'),fmtTerm(v.a*v.d*v.sd,'x'),fmtTerm(v.b*v.c*v.sa,'x'),String(v.b*v.d*v.sa*v.sd)].filter(function(x){return x!==''}).join('  ·  ')}
-function qObj(prompt,answer,work,caseTitle,op){return{prompt:prompt,answer:answer,work:work||'',caseTitle:caseTitle,operation:op}}
+function qObj(prompt,answer,work,caseTitle,op){
+  let instruction=op;
+  if(op==='Expand'){
+    const grouped=prompt.match(/^Expand (.+) and arrange the four terms\.$/);
+    if(grouped){instruction='Expand and arrange the four terms';prompt=grouped[1]}
+    else prompt=prompt.replace(/^Expand\s+/,'');
+  }else if(op==='Factorise'){
+    if(prompt.indexOf('Factorise by regrouping: ')===0){instruction='Factorise by regrouping';prompt=prompt.slice('Factorise by regrouping: '.length)}
+    else if(prompt.indexOf('Factorise fully: ')===0){instruction='Factorise fully';prompt=prompt.slice('Factorise fully: '.length)}
+    else prompt=prompt.replace(/^Factorise(?:: )?\s*/,'');
+  }else if(op==='Solve')prompt=prompt.replace(/^Solve:\s*/,'');
+  else if(op==='Form and solve'){
+    if(prompt.endsWith('. Find the number.')){instruction='Form an equation and find the number';prompt=prompt.slice(0,-' Find the number.'.length)}
+    else if(prompt.endsWith('. Find the numbers.')){instruction='Form an equation and find both numbers';prompt=prompt.slice(0,-' Find the numbers.'.length)}
+  }
+  return{prompt:prompt,answer:answer,work:work||'',caseTitle:caseTitle,operation:op,instruction:instruction}
+}
 function buildBinomialQuestion(c,op){const v=signValues(c.pattern||'positive'),f=binomialPrompt(v),p=polyFrom(v),poly=fmtPoly(p.a,p.b,p.c);let prompt,answer,work;
  if(op==='Expand'){prompt='Expand '+f;answer=poly;work=crossWork(v)+'  →  '+poly}
  else {prompt='Factorise fully: '+poly;answer=f;work='Find two binomials whose expansion gives '+poly+'.'}
@@ -229,7 +245,25 @@ function buildWorksheet(){
  const col=layout==='down'?1:parseInt($('columns').value,10)||2;const total=currentSections.reduce(function(n,s){return n+s.questions.length},0);$('previewSummary').textContent=total+' questions · '+(layout==='down'?'Down · one column':'Across · '+col+' columns')+' · Set '+$('seed').value;
  const params=new URLSearchParams();params.set('case',entries.map(function(e){return e.lesson.code+':'+e.case.id}).join('|'));params.set('op',ops.join(','));params.set('seed',$('seed').value);params.set('count',String(count));params.set('layout',layout==='down'?'down':'across');if(layout==='across')params.set('across',$('columns').value);history.replaceState(null,'',location.pathname+'?'+params.toString());$('message').textContent='Worksheet built with '+total+' questions.';
 }
-function renderWorksheet(){const article=$('worksheet');article.innerHTML='';article.classList.toggle('answer-key',answerVisible);const head=document.createElement('div');head.className='worksheet-head';head.innerHTML='<div class="worksheet-overline">Well Connected Maths · Junior Cycle · Second Year · Set '+$('seed').value+'</div><h2>Algebra practice</h2><div class="student-line">Name: <span></span> Date: <span></span></div>';article.appendChild(head);const cols=layout==='down'?1:parseInt($('columns').value,10)||2;currentSections.forEach(function(section){const sec=document.createElement('section');sec.className='worksheet-section';const h=document.createElement('h3');h.textContent=section.title;sec.appendChild(h);const grid=document.createElement('div');grid.className='question-grid';grid.style.setProperty('--q-cols',String(cols));section.questions.forEach(function(q,i){const card=document.createElement('div');card.className='question';const line=document.createElement('div');line.className='q-line';line.innerHTML='<span class="q-number">'+(i+1)+'.</span><span class="q-prompt"></span>';line.querySelector('.q-prompt').textContent=q.prompt;card.appendChild(line);if(answerVisible){const ans=document.createElement('span');ans.className='q-answer';ans.textContent='Answer: '+q.answer;card.appendChild(ans)}else{const space=document.createElement('div');space.className='question-lines';card.appendChild(space)}if(workVisible){const work=document.createElement('div');work.className='q-work';work.textContent='First working: '+q.work;card.appendChild(work)}grid.appendChild(card)});sec.appendChild(grid);article.appendChild(sec)});if(!currentSections.length)article.innerHTML='<div class="worksheet-empty"><div><strong>Your worksheet will appear here</strong>Select lesson cases, then build.</div></div>'}
+function renderWorksheet(){
+  const article=$('worksheet');article.innerHTML='';article.classList.toggle('answer-key',answerVisible);
+  const head=document.createElement('div');head.className='worksheet-head';head.innerHTML='<div class="worksheet-overline">Well Connected Maths · Junior Cycle · Second Year · Set '+$('seed').value+'</div><h2>Algebra practice</h2><div class="student-line">Name: <span></span> Date: <span></span></div>';article.appendChild(head);
+  const cols=layout==='down'?1:parseInt($('columns').value,10)||2;
+  currentSections.forEach(function(section){
+    const sec=document.createElement('section');sec.className='worksheet-section';
+    const groups=[];const byInstruction=Object.create(null);
+    section.questions.forEach(function(q){const instruction=q.instruction||section.title;if(!byInstruction[instruction]){byInstruction[instruction]={instruction:instruction,questions:[]};groups.push(byInstruction[instruction])}byInstruction[instruction].questions.push(q)});
+    let questionNumber=0;
+    groups.forEach(function(group){
+      const h=document.createElement('h3');h.textContent=group.instruction;sec.appendChild(h);
+      const grid=document.createElement('div');grid.className='question-grid';grid.style.setProperty('--q-cols',String(cols));
+      group.questions.forEach(function(q){questionNumber++;const card=document.createElement('div');card.className='question';const line=document.createElement('div');line.className='q-line';line.innerHTML='<span class="q-number">'+questionNumber+'.</span><span class="q-prompt"></span>';line.querySelector('.q-prompt').textContent=q.prompt;card.appendChild(line);if(answerVisible){const ans=document.createElement('span');ans.className='q-answer';ans.textContent='Answer: '+q.answer;card.appendChild(ans)}else{const space=document.createElement('div');space.className='question-lines';card.appendChild(space)}if(workVisible){const work=document.createElement('div');work.className='q-work';work.textContent='First working: '+q.work;card.appendChild(work)}grid.appendChild(card)});
+      sec.appendChild(grid);
+    });
+    article.appendChild(sec);
+  });
+  if(!currentSections.length)article.innerHTML='<div class="worksheet-empty"><div><strong>Your worksheet will appear here</strong>Select lesson cases, then build.</div></div>'
+}
 function setLayout(which){layout=which;$('layoutAcross').setAttribute('aria-pressed',which==='across'?'true':'false');$('layoutDown').setAttribute('aria-pressed',which==='down'?'true':'false');$('columnWrap').classList.toggle('hidden',which==='down');if(currentSections.length)renderWorksheet()}
 $('layoutAcross').addEventListener('click',function(){setLayout('across')});$('layoutDown').addEventListener('click',function(){setLayout('down')});$('buildBtn').addEventListener('click',buildWorksheet);$('newQuestions').addEventListener('click',function(){const n=parseInt($('seed').value,10)||20261130;$('seed').value=String(n+1);buildWorksheet()});$('printBtn').addEventListener('click',function(){window.print()});$('showAnswers').addEventListener('change',function(){answerVisible=this.checked;if(currentSections.length)renderWorksheet()});$('showWorking').addEventListener('change',function(){workVisible=this.checked;if(currentSections.length)renderWorksheet()});$('columns').addEventListener('change',function(){if(currentSections.length)renderWorksheet()});$('brandHome').addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'})});
 ['A','B','C','D'].forEach(function(k){$('min'+k).addEventListener('change',function(){readRange(k)});$('max'+k).addEventListener('change',function(){readRange(k)})});
