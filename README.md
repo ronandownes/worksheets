@@ -1,16 +1,22 @@
 # Well Connected Worksheets
 
-A buildless, printable Junior Cycle worksheet builder. The first lesson library is based on the skill codes in **Second Year Maths – Christmas Revision, Worksheet 2**.
+A small, buildless worksheet generator for Junior Cycle mathematics. The question library is divided into clickable case families and can be extended without adding a build step.
 
-## Current design
+## Worksheet builder
 
-- Browse lesson and skill codes, including the AF60–AF81 sequence.
-- Select individual case templates, then combine cases from different lessons.
-- Choose operations separately from case structure.
-- Set independent coefficient ranges for `a`, `b`, `c` and `d`; defaults use non-unit values (2–12).
-- Choose across (two, three or four columns) or down (one column), number questions per operation, and reproduce sets with a seed.
-- Preview solutions and first workings, then print or save as PDF.
+- Switch between the V19 Algebra bank, V11 Second Year handout bank, and Number practice.
+- Click individual cases; one selected case can generate a full set of varied questions.
+- Keep operations separate from case selection.
+- Set independent coefficient ranges, with Easy (2–5), Mid (2–9), High (2–12), and Custom number profiles. Default coefficients are non-unit.
+- Use the Across and Down sliders to build a two-by-two through four-by-four sheet. The default is three across by two down: six questions.
+- Choose across-first or down-first numbering.
+- Work question 1 using the selected method; scaffold from question 2 for a chosen number of questions. Hint counts progress 1, 2, 3, 4 and remain at 4. Faded scaffold text is optional.
+- Add a small, upside-down answer key at the bottom of the printed page.
+- Student question cells have equal dimensions and no ruled writing lines.
+- Recreate a set from the seed and the URL query string.
+
+The V11 bank includes algebra, triangle and circle area, proportions, percentages, and money. Number practice distinguishes easy and mid no-carry multiplication from hard one-digit-by-two-digit multiplication with a carry, and high two-digit multiplication.
 
 ## Run locally
 
-Open `index.html` in a browser. No packages, build step, server or external service is required. GitHub Pages can serve the repository root once Pages is enabled for the repository.
+Open `index.html` in a browser. No packages, build step, server, or external service is required. GitHub Pages serves the files directly from the repository root.
